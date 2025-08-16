@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36" version="28.1.0">
+  <diagram name="high-level-architecture" id="EcEOCevzaUERCmJwGUQC">
+    <mxGraphModel dx="1331" dy="1649" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="tQnnlZgupx4KfwAomiMX-3" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=0;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="770" height="940" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-4" value="&lt;span style=&quot;font-size: 24px;&quot;&gt;&lt;font face=&quot;Georgia&quot;&gt;Core module&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=default;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-5" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="90" y="80" width="670" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-6" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Georgia&quot;&gt;API layer&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=default;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="375" y="60" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-10" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="90" y="238" width="670" height="272" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-11" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="110" y="268" width="300" height="222" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-12" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="440" y="268" width="300" height="222" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-13" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Georgia&quot;&gt;Core Matching Engine Layer&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=default;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="300" y="210" width="250" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-14" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Order API Service&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;(Spring boot + WebFlux)&lt;/font&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="110" y="110" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-15" value="&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;Market Data API Service&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;(Spring boot + SSE)&lt;/span&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="440" y="110" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-17" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Matching Engine Service&amp;nbsp;&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;(Single-threaded per symbol)&lt;/font&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="160" y="273" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-19" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Market Data Publisher&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;(Redis Pub/Sub)&lt;/font&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="510" y="273" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-20" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="135" y="330" width="250" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-21" value="&lt;span style=&quot;font-size: 14px;&quot;&gt;Order Book&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="210" y="330" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-22" value="&lt;div style=&quot;line-height: 200%;&quot;&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); line-height: 200%;&quot;&gt;- Buy Levels (TreeMap)&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; line-height: 200%;&quot;&gt;- Sell&amp;nbsp;Levels (TreeMap)&lt;/span&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; line-height: 200%;&quot;&gt;- Order Lookup (HashMap)&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="165" y="355" width="190" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-23" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="465" y="330" width="250" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-24" value="&lt;span style=&quot;font-size: 14px;&quot;&gt;Real-time Feeds&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="525" y="330" width="130" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-25" value="&lt;div style=&quot;line-height: 200%;&quot;&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); line-height: 200%;&quot;&gt;- Order Book Updates&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; line-height: 200%;&quot;&gt;- Trade Stream&lt;/span&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; line-height: 200%;&quot;&gt;- Price Ticker&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="495" y="355" width="160" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-26" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="90" y="548" width="670" height="172" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-27" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="110" y="578" width="300" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-28" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="440" y="578" width="300" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-29" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Georgia&quot;&gt;Utils Service Layer&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=default;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="340" y="520" width="170" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-30" value="&lt;span style=&quot;font-size: 14px;&quot;&gt;Order Validation Service&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="175" y="580" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-31" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Risk Management&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="520" y="580" width="140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-34" value="&lt;div style=&quot;line-height: 200%;&quot;&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Format Validation&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Bussiness Rules&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Symbol Configuration&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="165" y="600" width="170" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-37" value="&lt;div style=&quot;line-height: 200%;&quot;&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); line-height: 200%;&quot;&gt;- Balance Checking&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255)); line-height: 200%;&quot;&gt;- Position Limits&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Rate Limiting&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="495" y="600" width="140" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-38" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="90" y="768" width="670" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-39" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="110" y="798" width="300" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-40" value="" style="rounded=0;whiteSpace=wrap;html=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="440" y="798" width="300" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-41" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Georgia&quot;&gt;Data Layer&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=default;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="370" y="740" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-42" value="&lt;span style=&quot;font-size: 14px;&quot;&gt;PosgreSQL Database&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="180" y="800" width="160" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-43" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Redis Cache&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="540" y="800" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-44" value="&lt;div style=&quot;line-height: 200%;&quot;&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Orders Table&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Traders Table&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- User Balances Table&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Symbols Configuration&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="165" y="823" width="170" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tQnnlZgupx4KfwAomiMX-45" value="&lt;div style=&quot;line-height: 200%;&quot;&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Market Data Streams&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Session Management&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Rate Limiting Counters&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;- Temporary Data Cache&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;movable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="495" y="823" width="180" height="110" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
