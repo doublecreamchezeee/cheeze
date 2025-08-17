@@ -45,6 +45,9 @@ buildNumber.properties
 Thumbs.db
 Desktop.ini
 
+# Environment files
+.env
+
 # Other temporary files
 *.swp
 *~
