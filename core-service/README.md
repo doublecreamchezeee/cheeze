@@ -1,10 +1,15 @@
 # Core Service - Matching Engine & Orderbook Service
+
 ## OVERVIEW
-This `README` provides a comprehensive implementation guide for building a core matching engine service for a 
-cryptocurrency exchange. This is the MVP version focusing on essential functionality with room for future enterprise scaling.
+
+This `README` provides a comprehensive implementation guide for building a core matching engine service for a
+cryptocurrency exchange. This is the MVP version focusing on essential functionality with room for future enterprise
+scaling.
 
 ## 1. System overview
+
 ### 1.1 Definition
+
 - **Order Processing**: Accept, validate, and process incoming orders
 - **Price-Time Priority Matching**: Match orders based on best price first, then time priority
 - **Liquidity Management**: Maintain order book depth and spread
@@ -12,112 +17,100 @@ cryptocurrency exchange. This is the MVP version focusing on essential functiona
 - **Market Data Generation**: Produce real-time market data feeds
 
 ### 1.2 Market Structure & Order Types
+
 #### OrderTypes
+
 - **Market Orders**: Execute immediately at the best available price
 - **Limit Orders**: Execute only at specified price or better
 - **Stop Orders**: Triggered when market reaches specified price (future enhancement)
 - **IOC (Immediate or Cancel)**: Execute immediately, cancel remainder (future enhancement)
+
 #### Market Participants:
-- **Market Makers**: Provide liquidity by placing limit orders 
-- **Market Takers**: Remove liquidity by executing against existing orders 
-- **Retail Traders**: Individual investors trading smaller amounts 
+
+- **Market Makers**: Provide liquidity by placing limit orders
+- **Market Takers**: Remove liquidity by executing against existing orders
+- **Retail Traders**: Individual investors trading smaller amounts
 - **Institutional Traders**: Large volume professional trading firms
 
-## 2. Order Matching Engine Fundamentals
-### 2.1 Order Book Structure & Mechanics
-The order book is the fundamental data structure that maintains all active buy and sell orders for a trading pair.
+## 2. System Architecture & Design
 
-#### Order Book Components
+### 2.1 Order Data Model & Order Book Structure
+
+#### Order Data Model
+
+```
+id - uuid: Unique identifier (UUID or long sequence).
+symbol - string: Trading pair (e.g., BTC/USDT).
+side - enum: BUY or SELL.
+type - enum: LIMIT, MARKET (future: STOP, IOC).
+price - double: Price per unit (nullable for market orders).
+quantity - double: Total amount requested.
+remainingQuantity - double: How much is left unfilled.
+state - enum: Lifecycle state (NEW, PARTIAL_FILLED, FILLED, CANCELLED, REJECTED).
+timestamp - instant: For time-priority ordering.
+ownerId - uuid: User ID (for risk & balances later).
+```
+
+#### Order Book Data Structure
+
+- Buy Side (Bids): Sorted descending by price → best price is max.
+- Sell Side (Asks): Sorted ascending by price → best price is min.
+- At each price level, orders are stored in a FIFO queue (time priority).
+
 ```
 Order Book (BTC/USDT)
-    ├── Buy Side (Bids) - Sorted by price DESC, then time ASC
-    │   ├── Price Level 45,000 USDT → [Order1, Order2, Order3] (FIFO queue)
-    │   ├── Price Level 44,999 USDT → [Order4, Order5]
-    │   └── Price Level 44,998 USDT → [Order6]
-    │
-    └── Sell Side (Asks) - Sorted by price ASC, then time ASC
-        ├── Price Level 45,001 USDT → [Order7, Order8]
-        ├── Price Level 45,002 USDT → [Order9]
-        └── Price Level 45,003 USDT → [Order10, Order11, Order12]
-```
-#### Price-Time Priority Algorithm
-1. **Price Priority**: Better prices get execution preference
-   - **Buy orders**: Higher prices execute first
-   - **Sell orders**: Lower prices execute first
-
-2. **Time Priority**: Within same price level, earlier orders execute first
-3. **Pro-Rata**: Alternative algorithm where large orders get proportional fills (not implemented in core)
-
-### 2.2 Order Lifecycle & State Management
-#### Order State
-- **NEW**: Order received and validated, ready for matching 
-- **PARTIAL_FILLED**: Order partially executed, remainder stays in book 
-- **FILLED**: Order completely executed 
-- **CANCELLED**: Order cancelled by user or system 
-- **REJECTED**: Order rejected due to validation failure 
-- **EXPIRED**: Order expired due to time constraints (future enhancement)
-
-```
-Incoming Order → Validation → Risk Check → Matching → Settlement → Response
-
-1. Order Reception: REST API receives order JSON
-2. Format Validation: Check required fields, data types
-3. Business Validation: Price limits, quantity limits, symbol validation
-4. Risk Management: Balance check, position limits, rate limiting
-5. Order Matching: Execute against opposite side of order book
-6. Trade Settlement: Update user balances, record trades
-7. Market Data: Publish order book updates and trade data
-8. Response: Return order status and execution details to client
+   ├── Buy Side (Bids)
+   │    ├── 45,000 → [Order1, Order2, Order3]
+   │    └── 44,999 → [Order4]
+   │
+   └── Sell Side (Asks)
+        ├── 45,001 → [Order5, Order6]
+        └── 45,002 → [Order7, Order8, Order9]
+ 
+OrderBook
+ ├── Bids: TreeMap<Double, Deque<Order>> (sorted descending)
+ └── Asks: TreeMap<Double, Deque<Order>> (sorted ascending)
 ```
 
-### 2.3 Matching Algorithm
-Step by step Matching Process
-```
-1. Check Sell Side Order Book:
-   - Best Ask: 45,001 USDT (no match - price too high)
-   - If Market Order: match against 45,001 USDT
-   - If Limit Order: add to buy side at 45,000 USDT
+### 2.2 Matching Engine (Core Service)
 
-2. For Market Buy Order (1.5 BTC at market price):
-   - Match 0.8 BTC @ 45,001 USDT (from Order7)
-   - Match 0.5 BTC @ 45,002 USDT (from Order9)  
-   - Match 0.2 BTC @ 45,003 USDT (partial fill of Order10)
-   - Total: 1.5 BTC filled across multiple price levels
+In this service, we will focus on how to make an **Matching Engine Algorithm**
 
-3. Trade Generation:
-   - Trade 1: 0.8 BTC @ 45,001 USDT
-   - Trade 2: 0.5 BTC @ 45,002 USDT
-   - Trade 3: 0.2 BTC @ 45,003 USDT
+#### The matching fundamentals (price-time algorithm)
 
-4. Order Book Updates:
-   - Remove fully filled orders (Order7, Order9)
-   - Update partially filled orders (Order10: 0.8 BTC remaining)
-   - Update price level volumes
-```
-## 3. System Architecture & Design
-### 3.1 High-level System Architecture
-![img.png](img.png)
+- When a new order being inserted to the order book
+    - If the order is an **buy order (bid)** → The system will check if exists an **sell order (ask)** in the order book
+      that has **a lower or equal price** than the "buy order" price.
+    - If the order is an **sell order (ask)** → The system will check if exists an **buy order (bid)** in the order book
+      that has **a higher or equal price** than the "ask order" price.
 
-### 3.2 Component Interaction Flow
-#### Order Processing Flow
-```
-1. Client Request → Load Balancer → Order API Service
-2. Order API → Order Validation Service (validate format & business rules)
-3. Order Validation → Risk Management Service (check balances & limits)
-4. Risk Management → Matching Engine Service (core matching logic)
-5. Matching Engine → PostgreSQL (persist orders & trades)
-6. Matching Engine → Market Data Publisher → Redis (publish updates)
-7. Market Data Publisher → Market Data API → Client (real-time feeds)
-8. Matching Engine → Order API → Client (order response)
-```
+- The matching order follows these common rules
+    1. **Price priority**
+        - An order, which has a better price, will have the more priority of matching in the order book.
+            + Ask Order: the higher price the better.
+            + Bid Order: the lower price the better.
+    2. **Time priority**:
+        - If there are many orders at the same price, the order, which is inserted to the order book earlier, will have
+          the more priority of matching in the order book.
+    3. **Consistency in the Order Book**:
+        - When an order is matched (or executed), you have to update the remaining quantity of that order.
+        - When the quantity of an order reach 0, it must to be deleted from the order book.
+        - After performing an actions, the order book's data has to be valid: none identical order's id, none
+          zero-quanity orders, and the sort of price have to be accurate.
 
-#### Data Consistency Flow
-```
-1. All database operations within transactions
-2. Order book state kept in-memory for performance
-3. Periodic snapshots to database for recovery
-4. Write-ahead logging for crash recovery
-5. Idempotent operations for retry safety
-```
-
-
+- Some events that changes the Order Book and its basic flow
+    - New Order: Add an new bid/ask order in the order book.
+        - Check that if any correspond orders can match with the new order, If exists, start the matching process. If
+          there still remain the quantity of the correspond order, add the remaining into the order book.
+    - Match/Execution Order: When an order is matched with the correspondence order, the order must be updated or
+      deleted from the order book.
+        - When an buy order and ask order match:
+            - Match quantity = min(buy_qty, sell_qty)
+            - Reduce the quantity in the both order
+            - If there is an remain
+              Nếu một bên còn dư, nó tiếp tục chờ khớp. Nếu hết thì xóa khỏi sổ.
+    - Cancel Order: When user cancel an order, it must be deleted from the order book.
+        - Identify the order in order book by `order_id`
+        - Remove the order, then update the order book.
+    - Modify Order: When user modified an order (mostly the price or quantity), the order must be sorted / updated from the order book.
+        - Remove the current order, add an new order with a new price/quantity and resort and update again the order book.
