@@ -1,1 +1,52 @@
 spring:
+  application:
+    name: core-service-matching-engine
+  
+  # Database configuration (TODO: Configure for your PostgreSQL instance)
+  datasource:
+    url: jdbc:postgresql://localhost:5432/matching_engine_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+  
+  # JPA configuration
+  jpa:
+    hibernate:
+      ddl-auto: update  # TODO: Change to 'validate' in production
+    show-sql: false     # TODO: Set to false in production
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  
+  # Server configuration
+  server:
+    port: 8080
+    servlet:
+      context-path: /
+
+# Matching Engine specific configuration (TODO: Implement)
+matching-engine:
+  # Order book configuration
+  order-book:
+    max-price-levels: 1000
+    max-orders-per-level: 10000
+  
+  # Performance configuration
+  performance:
+    batch-size: 100
+    async-processing: true
+  
+  # Risk management (TODO: Implement)
+  risk:
+    max-order-size: 1000000
+    max-orders-per-user: 1000
+
+# Logging configuration
+logging:
+  level:
+    backend: DEBUG
+    org.springframework: INFO
+    org.hibernate: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
