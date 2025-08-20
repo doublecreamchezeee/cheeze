@@ -5,16 +5,18 @@ import backend.dto.request.OrderRequest;
 import backend.dto.response.CancelResponse;
 import backend.dto.response.ModifyResponse;
 import backend.dto.response.OrderResponse;
+import backend.mapper.OrderMapper;
 import backend.model.Order;
 import backend.model.Trade;
 import backend.service.MatchingEngine;
 import backend.service.MatchingEngineStats;
 import backend.service.OrderBookSnapshot;
+import backend.service.OrderService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -34,40 +36,38 @@ import java.util.UUID;
 public class MatchingEngineController {
     
     private final MatchingEngine matchingEngine;
+    private final OrderService orderService;
+    private final OrderMapper orderMapper;
     
     @Autowired
-    public MatchingEngineController(MatchingEngine matchingEngine) {
+    public MatchingEngineController(MatchingEngine matchingEngine, OrderService orderService, OrderMapper orderMapper) {
         this.matchingEngine = matchingEngine;
+        this.orderService = orderService;
+        this.orderMapper = orderMapper;
     }
     
     /**
      * Submit a new order
-     * TODO: Implement complete order submission endpoint
      * 
      * @param orderRequest Order details from client
      * @return Order confirmation and any immediate trades
      */
     @PostMapping("/orders")
-    public ResponseEntity<OrderResponse> submitOrder(@RequestBody OrderRequest orderRequest) {
+    public ResponseEntity<OrderResponse> submitOrder(@Valid @RequestBody OrderRequest orderRequest) {
         try {
-            // TODO: Convert OrderRequest to Order entity
-            Order order = convertToOrder(orderRequest);
+            // Convert DTO to entity using MapStruct
+            Order order = orderMapper.toOrder(orderRequest);
             
-            // Process order through matching engine
-            List<Trade> trades = matchingEngine.processOrder(order);
+            // Service handles pure business logic
+            List<Trade> trades = orderService.processOrder(order);
             
-            // TODO: Convert to response format
-            OrderResponse response = new OrderResponse(
-                order.getId(),
-                order.getState(),
-                trades
-            );
-            
+            // Convert result to response DTO using MapStruct
+            OrderResponse response = orderMapper.toOrderResponse(order, trades);
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {
-            // TODO: Proper error handling and logging
-            return ResponseEntity.badRequest().build();
+            // Return 500 for unexpected errors
+            return ResponseEntity.internalServerError().build();
         }
     }
     
@@ -83,14 +83,13 @@ public class MatchingEngineController {
             @PathVariable String symbol,
             @PathVariable UUID orderId) {
         
-        boolean success = matchingEngine.cancelOrder(symbol, orderId);
+        boolean success = orderService.cancelOrder(symbol, orderId);
         
         return ResponseEntity.ok(new CancelResponse(orderId, success));
     }
     
     /**
      * Modify an existing order
-     * TODO: Implement order modification endpoint
      * 
      * @param symbol Trading symbol
      * @param orderId Order ID to modify
@@ -101,16 +100,16 @@ public class MatchingEngineController {
     public ResponseEntity<ModifyResponse> modifyOrder(
             @PathVariable String symbol,
             @PathVariable UUID orderId,
-            @RequestBody ModifyRequest modifyRequest) {
+            @Valid @RequestBody ModifyRequest modifyRequest) {
         
-        boolean success = matchingEngine.modifyOrder(
-            symbol, 
-            orderId, 
-            modifyRequest.getNewPrice(), 
-            modifyRequest.getNewQuantity()
-        );
-        
-        return ResponseEntity.ok(new ModifyResponse(orderId, success));
+        try {
+            boolean success = orderService.modifyOrder(symbol, orderId, modifyRequest);
+            return ResponseEntity.ok(new ModifyResponse(orderId, success));
+            
+        } catch (Exception e) {
+            // Return 500 for unexpected errors
+            return ResponseEntity.internalServerError().build();
+        }
     }
     
     /**
@@ -148,21 +147,5 @@ public class MatchingEngineController {
     @GetMapping("/stats")
     public ResponseEntity<MatchingEngineStats> getStats() {
         return ResponseEntity.ok(matchingEngine.getStats());
-    }
-    
-    /**
-     * Convert OrderRequest DTO to Order entity
-     * TODO: Implement proper conversion with validation
-     */
-    private Order convertToOrder(OrderRequest request) {
-        // TODO: Add proper validation and conversion
-        return new Order(
-            request.getSymbol(),
-            request.getSide(),
-            request.getType(),
-            request.getPrice(),
-            request.getQuantity(),
-            request.getOwnerId()
-        );
     }
 }
