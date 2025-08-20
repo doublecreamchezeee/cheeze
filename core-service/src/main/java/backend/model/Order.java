@@ -32,7 +32,7 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 public class Order {
-    
+
     @Id
     private UUID id;
     

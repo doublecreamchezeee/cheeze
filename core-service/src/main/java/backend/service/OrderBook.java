@@ -60,13 +60,13 @@ public class OrderBook {
      * @return List of trades generated from matching
      */
     public List<Trade> addOrder(Order order) {
-        List<Trade> trades = new ArrayList<>();
         
         // TODO: Implement matching logic
-        // 1. Validate order
-        // 2. Try to match against opposite side
-        // 3. Generate trades for matches
-        // 4. Add remaining quantity to order book if needed
+        // 1. Try to match against opposite side
+        trades = matchOrder(order);
+
+        // 2. Generate trades for matches
+        // 3. Add remaining quantity to order book if needed
         
         return trades;
     }
@@ -82,13 +82,22 @@ public class OrderBook {
         List<Trade> trades = new ArrayList<>();
         
         // TODO: Implement price-time priority matching
-        // For BUY orders: match against asks (sell orders)
-        // For SELL orders: match against bids (buy orders)
+        NavigableMap<BigDecimal, Deque<Order>> orderBook = order.getSide() == OrderSide.BUY ? asks : bids;
+        BigDecimal bestPrice = order.getSide() == OrderSide.BUY ? getBestAsk() : getBestBid();
+
+        if (order.getType() == OrderType.MARKET) {
+            // Market order: match against best price
+            while (!order.isFilled() && bestPrice != null) {
+                Deque<Order> ordersAtPrice = orderBook.get(bestPrice);
+                Order matchingOrder = ordersAtPrice.pollFirst();
+                
+            }
+        }
         // Continue until order is fully filled or no more matches possible
         
         return trades;
     }
-    
+
     /**
      * Add remaining order quantity to the order book
      * TODO: Implement order book insertion

@@ -22,10 +22,12 @@ import java.util.UUID;
 public class OrderService {
     
     private final MatchingEngine matchingEngine;
+    private final OrderRepository orderRepository;
     
     @Autowired
-    public OrderService(MatchingEngine matchingEngine) {
+    public OrderService(MatchingEngine matchingEngine, OrderRepository orderRepository) {
         this.matchingEngine = matchingEngine;
+        this.orderRepository = orderRepository;
     }
     
     /**
@@ -64,5 +66,15 @@ public class OrderService {
             modifyRequest.getNewPrice(), 
             modifyRequest.getNewQuantity()
         );
+    }
+
+    /**
+     * Modify an existing order
+     * 
+     * @param order Order
+     * @return saved order
+     */
+    public Order saveOrder(Order order) {
+        return orderRepository.save(order);
     }
 }

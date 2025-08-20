@@ -55,7 +55,7 @@ public class MatchingEngineController {
     @PostMapping("/orders")
     public ResponseEntity<OrderResponse> submitOrder(@Valid @RequestBody OrderRequest orderRequest) {
         try {
-            // Convert DTO to entity using MapStruct
+            // Convert DTO to entity
             Order order = orderMapper.toOrder(orderRequest);
             
             // Service handles pure business logic

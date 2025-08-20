@@ -24,9 +24,11 @@ public class MatchingEngine {
     
     // Map of symbol -> OrderBook
     private final Map<String, OrderBook> orderBooks;
-    
-    public MatchingEngine() {
+    private final OrderService orderService;
+
+    public MatchingEngine(OrderService orderService) {
         this.orderBooks = new ConcurrentHashMap<>();
+        this.orderService = orderService;
     }
     
     /**
@@ -49,12 +51,13 @@ public class MatchingEngine {
         // 1. Validate order
         if (!validateOrder(order)) {
             // TODO: Reject order
+            order.setState(OrderState.REJECTED);
+            orderService.saveOrder(order);
             return List.of();
         }
         
         // 2. Get order book for symbol
         OrderBook orderBook = getOrCreateOrderBook(order.getSymbol());
-        
         // 3. Process order (match + add to book)
         List<Trade> trades = orderBook.addOrder(order);
         
@@ -129,6 +132,7 @@ public class MatchingEngine {
      * Get or create order book for a trading symbol
      */
     private OrderBook getOrCreateOrderBook(String symbol) {
+        // Get or create order book
         return orderBooks.computeIfAbsent(symbol, OrderBook::new);
     }
     
@@ -149,14 +153,7 @@ public class MatchingEngine {
      */
     private boolean validateOrder(Order order) {
         // TODO: Implement validation logic
-        
-        // Basic null checks
-        if (order == null || order.getSymbol() == null || 
-            order.getSide() == null || order.getType() == null ||
-            order.getQuantity() == null || order.getOwnerId() == null) {
-            return false;
-        }
-        
+                
         // Quantity must be positive
         if (order.getQuantity().compareTo(java.math.BigDecimal.ZERO) <= 0) {
             return false;
