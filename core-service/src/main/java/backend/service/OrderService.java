@@ -3,11 +3,11 @@ package backend.service;
 import backend.dto.request.ModifyRequest;
 import backend.model.Order;
 import backend.model.Trade;
-import org.springframework.beans.factory.annotation.Autowired;
+import backend.repository.OrderRepository;
+import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,17 +19,12 @@ import java.util.UUID;
  */
 @Service
 @Transactional
+@AllArgsConstructor
 public class OrderService {
     
     private final MatchingEngine matchingEngine;
     private final OrderRepository orderRepository;
-    
-    @Autowired
-    public OrderService(MatchingEngine matchingEngine, OrderRepository orderRepository) {
-        this.matchingEngine = matchingEngine;
-        this.orderRepository = orderRepository;
-    }
-    
+
     /**
      * Process an order through the matching engine
      * 

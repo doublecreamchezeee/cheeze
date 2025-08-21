@@ -1,15 +1,21 @@
 package backend.model;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Order Entity representing a trading order in the matching engine
@@ -30,7 +36,7 @@ import java.util.UUID;
 @Table(name = "orders")
 @Getter
 @Setter
-@NoArgsConstructor
+@AllArgsConstructor
 public class Order {
 
     @Id
@@ -74,19 +80,6 @@ public class Order {
     @NotNull
     @Column(nullable = false)
     private UUID ownerId;
-    
-    // Constructors
-    public Order(String symbol, OrderSide side, OrderType type, BigDecimal price, 
-                 BigDecimal quantity, UUID ownerId) {
-        this();
-        this.symbol = symbol;
-        this.side = side;
-        this.type = type;
-        this.price = price;
-        this.quantity = quantity;
-        this.remainingQuantity = quantity;
-        this.ownerId = ownerId;
-    }
     
     // Constructor with default values
     private void initDefaults() {
@@ -132,21 +125,24 @@ public class Order {
      * TODO: Implement order execution logic
      * 
      * @param executedQuantity The quantity being executed
-     * @param executionPrice The price at which execution happens
      */
-    public void execute(BigDecimal executedQuantity, BigDecimal executionPrice) {
+    public void execute(BigDecimal executedQuantity) {
         // TODO: Implement execution logic
         // - Reduce remainingQuantity
         // - Update state (PARTIAL_FILLED or FILLED)
-        // - Validate quantities
+        remainingQuantity = remainingQuantity.subtract(executedQuantity);
+        if (remainingQuantity.compareTo(BigDecimal.ZERO) == 0) {
+            state = OrderState.FILLED;
+        } else {
+            state = OrderState.PARTIAL_FILLED;
+        }
     }
-    
+
     /**
      * Cancel this order
-     * TODO: Implement order cancellation
      */
     public void cancel() {
-        // TODO: Set state to CANCELLED
+        this.state = OrderState.CANCELLED;
     }
     
     /**

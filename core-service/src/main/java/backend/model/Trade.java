@@ -3,8 +3,9 @@ package backend.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
@@ -21,9 +22,9 @@ import java.util.UUID;
 @Table(name = "trades")
 @Getter
 @Setter
-@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Trade {
-    
     @Id
     private UUID id;
     
@@ -61,19 +62,6 @@ public class Trade {
     @Column(nullable = false)
     private Instant timestamp;
     
-    // Constructor with parameters
-    public Trade(String symbol, UUID buyOrderId, UUID sellOrderId, 
-                 UUID buyerId, UUID sellerId, BigDecimal quantity, BigDecimal price) {
-        this();
-        this.symbol = symbol;
-        this.buyOrderId = buyOrderId;
-        this.sellOrderId = sellOrderId;
-        this.buyerId = buyerId;
-        this.sellerId = sellerId;
-        this.quantity = quantity;
-        this.price = price;
-    }
-    
     // Constructor with default values
     private void initDefaults() {
         this.id = UUID.randomUUID();
@@ -83,7 +71,18 @@ public class Trade {
     public Trade() {
         initDefaults();
     }
-    
+
+    public Trade createTradeFromOrders(Order buyOrder, Order sellOrder, BigDecimal price) {
+        this.symbol = buyOrder.getSymbol();
+        this.buyOrderId = buyOrder.getId();
+        this.sellOrderId = sellOrder.getId();
+        this.buyerId = buyOrder.getOwnerId();
+        this.sellerId = sellOrder.getOwnerId();
+        this.quantity = buyOrder.getRemainingQuantity().min(sellOrder.getRemainingQuantity());
+        this.price = price;
+        return this;
+    }
+
     /**
      * Calculate the total value of this trade
      * Using Java 21's improved BigDecimal operations

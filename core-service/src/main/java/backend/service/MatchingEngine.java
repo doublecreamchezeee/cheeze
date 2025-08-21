@@ -1,7 +1,10 @@
 package backend.service;
 
 import backend.model.Order;
+import backend.model.OrderState;
 import backend.model.Trade;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,17 +23,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * - Market Data Generation: Produce real-time market data feeds
  */
 @Service
+@AllArgsConstructor
 public class MatchingEngine {
     
     // Map of symbol -> OrderBook
     private final Map<String, OrderBook> orderBooks;
     private final OrderService orderService;
 
-    public MatchingEngine(OrderService orderService) {
-        this.orderBooks = new ConcurrentHashMap<>();
-        this.orderService = orderService;
-    }
-    
     /**
      * Process a new order through the matching engine
      * TODO: Implement complete order processing pipeline

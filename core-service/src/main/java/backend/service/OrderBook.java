@@ -2,8 +2,10 @@ package backend.service;
 
 import backend.model.Order;
 import backend.model.OrderSide;
+import backend.model.OrderType;
 import backend.model.Trade;
 import lombok.Getter;
+import lombok.Setter;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -13,31 +15,41 @@ import java.util.concurrent.ConcurrentSkipListMap;
 
 /**
  * OrderBook class manages the order book for a specific trading symbol
- * 
+ *
  * Structure as defined in README:
  * - Buy Side (Bids): Sorted descending by price → best price is max
  * - Sell Side (Asks): Sorted ascending by price → best price is min
  * - At each price level, orders are stored in a FIFO queue (time priority)
- * 
+ *
  * OrderBook
  *  ├── Bids: TreeMap<Double, Deque<Order>> (sorted descending)
  *  └── Asks: TreeMap<Double, Deque<Order>> (sorted ascending)
  */
 @Component
 @Getter
+@Setter
 public class OrderBook {
-    
+
     private final String symbol;
-    
+
     // Bids (Buy orders) - sorted descending by price (highest price first)
     private final NavigableMap<BigDecimal, Deque<Order>> bids;
-    
+
     // Asks (Sell orders) - sorted ascending by price (lowest price first)
     private final NavigableMap<BigDecimal, Deque<Order>> asks;
-    
+
     // Quick lookup for orders by ID
     private final Map<UUID, Order> orderIndex;
-    
+
+    public OrderBook() {
+        this.symbol = "";
+        // Bids: descending order (highest price first)
+        this.bids = new ConcurrentSkipListMap<>(Collections.reverseOrder());
+        // Asks: ascending order (lowest price first)
+        this.asks = new ConcurrentSkipListMap<>();
+        this.orderIndex = new ConcurrentHashMap<>();
+    }
+
     public OrderBook(String symbol) {
         this.symbol = symbol;
         // Bids: descending order (highest price first)
@@ -46,84 +58,138 @@ public class OrderBook {
         this.asks = new ConcurrentSkipListMap<>();
         this.orderIndex = new ConcurrentHashMap<>();
     }
-    
+
     /**
      * Add a new order to the order book
-     * TODO: Implement order insertion logic
-     * 
+     *
      * Process:
-     * 1. Try to match with existing orders first
-     * 2. If not fully matched, add remaining quantity to order book
-     * 3. Maintain price-time priority
-     * 
+     * 1. Validate order (LIMIT orders must have price)
+     * 2. Try to match with existing orders first
+     * 3. If not fully matched, add remaining quantity to order book
+     * 4. Maintain price-time priority
+     *
      * @param order The order to add
      * @return List of trades generated from matching
      */
     public List<Trade> addOrder(Order order) {
-        
-        // TODO: Implement matching logic
-        // 1. Try to match against opposite side
-        trades = matchOrder(order);
+        // Validate order before processing
+        if (!isValidOrder(order)) {
+            order.cancel();
+            return new ArrayList<>();
+        }
 
-        // 2. Generate trades for matches
-        // 3. Add remaining quantity to order book if needed
-        
+        // 1. Try to match against opposite side first
+        List<Trade> trades = matchOrder(order);
+
+        // 2. Handle remaining quantity based on order type
+        if (!order.isFilled()) {
+            if (order.getType() == OrderType.MARKET) {
+                // MARKET orders: Cancel any remaining unfilled quantity
+                // Market orders should never be added to the order book
+                order.cancel();
+            } else {
+                // LIMIT orders: Add remaining quantity to order book
+                addToOrderBook(order);
+            }
+        }
+
         return trades;
     }
-    
+
     /**
      * Try to match an order against the opposite side of the order book
-     * TODO: Implement matching algorithm
-     * 
+     * Supports both MARKET and LIMIT order matching with price-time priority
+     *
      * @param order The order to match
      * @return List of trades generated
      */
     private List<Trade> matchOrder(Order order) {
         List<Trade> trades = new ArrayList<>();
-        
-        // TODO: Implement price-time priority matching
-        NavigableMap<BigDecimal, Deque<Order>> orderBook = order.getSide() == OrderSide.BUY ? asks : bids;
-        BigDecimal bestPrice = order.getSide() == OrderSide.BUY ? getBestAsk() : getBestBid();
 
-        if (order.getType() == OrderType.MARKET) {
-            // Market order: match against best price
-            while (!order.isFilled() && bestPrice != null) {
-                Deque<Order> ordersAtPrice = orderBook.get(bestPrice);
-                Order matchingOrder = ordersAtPrice.pollFirst();
-                
+        // Get the opposite order book side for matching
+        NavigableMap<BigDecimal, Deque<Order>> oppositeBook = getOppositeOrderBook(order.getSide());
+
+        // Continue matching until order is filled or no more matches available
+        while (!order.isFilled() && !oppositeBook.isEmpty()) {
+            BigDecimal bestPrice = getBestPrice(order.getSide());
+            if (bestPrice == null || !canMatchAtPrice(order, bestPrice)) {
+                break; // No more matching opportunities
+            }
+
+            Deque<Order> ordersAtPrice = oppositeBook.get(bestPrice);
+            if (ordersAtPrice == null || ordersAtPrice.isEmpty()) {
+                oppositeBook.remove(bestPrice);
+                continue;
+            }
+
+            // Execute trades at this price level
+            Trade trade = executeTradeAtPrice(order, ordersAtPrice, bestPrice);
+            if (trade != null) {
+                trades.add(trade);
+            }
+
+            // Clean up empty price level
+            if (ordersAtPrice.isEmpty()) {
+                oppositeBook.remove(bestPrice);
             }
         }
-        // Continue until order is fully filled or no more matches possible
-        
+
         return trades;
     }
 
     /**
+     * Execute a trade between incoming order and orders at specific price level
+     */
+    private Trade executeTradeAtPrice(Order incomingOrder, Deque<Order> ordersAtPrice, BigDecimal price) {
+        Order matchingOrder = ordersAtPrice.pollFirst();
+        if (matchingOrder == null || !matchingOrder.isActive()) {
+            return null;
+        }
+
+        // Calculate execution quantity
+        BigDecimal executionQuantity = incomingOrder.getRemainingQuantity()
+            .min(matchingOrder.getRemainingQuantity());
+
+        // Execute both orders
+        incomingOrder.execute(executionQuantity);
+        matchingOrder.execute(executionQuantity);
+
+        // Put partially filled matching order back to front of queue
+        if (!matchingOrder.isFilled()) {
+            ordersAtPrice.offerFirst(matchingOrder);
+        }
+
+        // Create and return trade
+        Order buyOrder = incomingOrder.getSide() == OrderSide.BUY ? incomingOrder : matchingOrder;
+        Order sellOrder = incomingOrder.getSide() == OrderSide.BUY ? matchingOrder : incomingOrder;
+
+        return new Trade().createTradeFromOrders(buyOrder, sellOrder, price);
+    }
+
+    /**
      * Add remaining order quantity to the order book
-     * TODO: Implement order book insertion
-     * 
+     *
      * @param order The order with remaining quantity
      */
     private void addToOrderBook(Order order) {
-        // TODO: Add order to appropriate side (bids or asks)
-        // Maintain price-time priority within each price level
-        
-        if (order.getSide() == OrderSide.BUY) {
-            // Add to bids
-            // TODO: Implement
-        } else {
-            // Add to asks
-            // TODO: Implement
+        NavigableMap<BigDecimal, Deque<Order>> orderBook = getSideOrderBook(order.getSide());
+
+        if (!orderBook.containsKey(order.getPrice())) {
+            // Create a new deque for this price level if it doesn't exist
+            orderBook.put(order.getPrice(), new ArrayDeque<>());
         }
-        
+
+        // Add order to the price level queue (FIFO for time priority)
+        orderBook.get(order.getPrice()).offer(order);
+
         // Add to order index for quick lookup
         orderIndex.put(order.getId(), order);
     }
-    
+
     /**
      * Cancel an order from the order book
      * TODO: Implement order cancellation
-     * 
+     *
      * @param orderId The ID of the order to cancel
      * @return true if order was found and cancelled, false otherwise
      */
@@ -133,14 +199,14 @@ public class OrderBook {
         // 2. Remove from appropriate side (bids/asks)
         // 3. Update order state to CANCELLED
         // 4. Clean up empty price levels
-        
+
         return false;
     }
-    
+
     /**
      * Modify an existing order (price or quantity change)
      * TODO: Implement order modification
-     * 
+     *
      * @param orderId The ID of the order to modify
      * @param newPrice New price (null to keep current)
      * @param newQuantity New quantity (null to keep current)
@@ -149,45 +215,45 @@ public class OrderBook {
     public boolean modifyOrder(UUID orderId, BigDecimal newPrice, BigDecimal newQuantity) {
         // TODO: As per README - remove current order, add new order with updated values
         // This maintains time priority correctly (new timestamp)
-        
+
         return false;
     }
-    
+
     /**
      * Get the best bid (highest buy price)
      */
     public BigDecimal getBestBid() {
         return bids.isEmpty() ? null : bids.firstKey();
     }
-    
+
     /**
      * Get the best ask (lowest sell price)
      */
     public BigDecimal getBestAsk() {
         return asks.isEmpty() ? null : asks.firstKey();
     }
-    
+
     /**
      * Get the bid-ask spread
      */
     public BigDecimal getSpread() {
         BigDecimal bestBid = getBestBid();
         BigDecimal bestAsk = getBestAsk();
-        
+
         if (bestBid == null || bestAsk == null) {
             return null;
         }
-        
+
         return bestAsk.subtract(bestBid);
     }
-    
+
     /**
      * Get order book depth (number of price levels)
      */
     public int getDepth() {
         return bids.size() + asks.size();
     }
-    
+
     /**
      * Get total volume on bid side
      */
@@ -195,7 +261,7 @@ public class OrderBook {
         // TODO: Calculate total volume across all bid price levels
         return BigDecimal.ZERO;
     }
-    
+
     /**
      * Get total volume on ask side
      */
@@ -203,7 +269,7 @@ public class OrderBook {
         // TODO: Calculate total volume across all ask price levels
         return BigDecimal.ZERO;
     }
-    
+
     /**
      * Get order book snapshot for market data
      * TODO: Return structured representation of current order book state
@@ -212,22 +278,45 @@ public class OrderBook {
         // TODO: Create snapshot with current bids, asks, and market data
         return null;
     }
-    
-    /**
-     * Validate order book consistency
-     * TODO: Implement validation logic
-     * 
-     * Checks:
-     * - No orders with zero quantity
-     * - Proper price sorting
-     * - No duplicate order IDs
-     * - Order index consistency
-     */
-    public boolean isValid() {
-        // TODO: Implement consistency checks
-        return true;
-    }
-    
+
     // Helper methods for accessing order book state
     public int getOrderCount() { return orderIndex.size(); }
+
+    // Helper methods for matching side (asks or bids)
+    private NavigableMap<BigDecimal, Deque<Order>> getOppositeOrderBook(OrderSide side) {
+        return side == OrderSide.BUY ? asks : bids;
+    }
+
+    // Helper methods for get side order book (asks or bids)
+    private NavigableMap<BigDecimal, Deque<Order>> getSideOrderBook(OrderSide side) {
+        return side == OrderSide.BUY ? bids : asks;
+    }
+
+    // Helper methods for getting best price in specific side in order book
+    private BigDecimal getBestPrice(OrderSide side) {
+        return side == OrderSide.BUY ? getBestAsk() : getBestBid();
+    }
+
+    // Helper methods for checking if an order can match at a specific price
+    private boolean canMatchAtPrice(Order order, BigDecimal price) {
+        if (order.getType() == OrderType.MARKET) {
+            return true; // Market orders match at any available price
+        }
+
+        // LIMIT order matching logic
+        return switch (order.getSide()) {
+            case BUY -> order.getPrice().compareTo(price) >= 0; // Buy price >= ask price
+            case SELL -> order.getPrice().compareTo(price) <= 0; // Sell price <= bid price
+        };
+    }
+
+    // Helper methods for validating order
+    private boolean isValidOrder(Order order) {
+        // Check for valid price and quantity
+        // boolean isValidPrice = order.getType() != OrderType.LIMIT || order.getPrice() != null;
+        // boolean isValidQuantity = order.getQuantity() != null && order.getQuantity().compareTo(BigDecimal.ZERO) > 0;
+
+        // return isValidPrice && isValidQuantity;
+        return true; // Placeholder for actual validation logic
+    }
 }

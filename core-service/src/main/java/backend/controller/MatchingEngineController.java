@@ -13,7 +13,7 @@ import backend.service.MatchingEngineStats;
 import backend.service.OrderBookSnapshot;
 import backend.service.OrderService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,19 +33,13 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/v1")
+@AllArgsConstructor
 public class MatchingEngineController {
     
     private final MatchingEngine matchingEngine;
     private final OrderService orderService;
     private final OrderMapper orderMapper;
-    
-    @Autowired
-    public MatchingEngineController(MatchingEngine matchingEngine, OrderService orderService, OrderMapper orderMapper) {
-        this.matchingEngine = matchingEngine;
-        this.orderService = orderService;
-        this.orderMapper = orderMapper;
-    }
-    
+
     /**
      * Submit a new order
      * 
