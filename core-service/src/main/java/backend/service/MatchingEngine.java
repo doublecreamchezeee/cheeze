@@ -28,7 +28,10 @@ public class MatchingEngine {
     
     // Map of symbol -> OrderBook
     private final Map<String, OrderBook> orderBooks;
-    private final OrderService orderService;
+
+    public MatchingEngine() {
+        this.orderBooks = new ConcurrentHashMap<>();
+    }
 
     /**
      * Process a new order through the matching engine
@@ -45,19 +48,16 @@ public class MatchingEngine {
      * @return List of trades generated from this order
      */
     public List<Trade> processOrder(Order order) {
-        // TODO: Implement order processing pipeline
-        
         // 1. Validate order
         if (!validateOrder(order)) {
-            // TODO: Reject order
             order.setState(OrderState.REJECTED);
-            orderService.saveOrder(order);
             return List.of();
         }
         
         // 2. Get order book for symbol
         OrderBook orderBook = getOrCreateOrderBook(order.getSymbol());
-        // 3. Process order (match + add to book)
+        
+        // 3. Process order (match + add to book) - in-memory operations only
         List<Trade> trades = orderBook.addOrder(order);
         
         // 4. TODO: Generate market data updates
@@ -87,6 +87,7 @@ public class MatchingEngine {
             return false;
         }
         
+        // In-memory cancellation only
         return orderBook.cancelOrder(orderId);
     }
     
@@ -109,6 +110,7 @@ public class MatchingEngine {
             return false;
         }
         
+        // In-memory modification only
         return orderBook.modifyOrder(orderId, newPrice, newQuantity);
     }
     
@@ -139,10 +141,9 @@ public class MatchingEngine {
      * Validate incoming order
      * TODO: Implement comprehensive order validation
      * 
-     * Validation checks:
-     * - Required fields are present
-     * - Quantities are positive
-     * - Prices are valid (for limit orders)
+     * Business validation checks:
+     * - Quantities are positive and within limits
+     * - Prices are valid for order type
      * - Symbol is supported
      * - User has sufficient balance (future)
      * - Risk management checks (future)
@@ -168,10 +169,11 @@ public class MatchingEngine {
             return false;
         }
         
-        // TODO: Add more sophisticated validations
-        // - Symbol validation
-        // - Balance checks
-        // - Risk management
+        // TODO: Add more business validations:
+        // - Symbol validation against supported symbols
+        // - Minimum/maximum order size checks
+        // - Market hours validation
+        // - Risk management checks
         
         return true;
     }

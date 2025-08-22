@@ -199,7 +199,12 @@ public class OrderBook {
         // 2. Remove from appropriate side (bids/asks)
         // 3. Update order state to CANCELLED
         // 4. Clean up empty price levels
-
+        Order order = orderIndex.remove(orderId);
+        if (order != null) {
+            getSideOrderBook(order.getSide()).get(order.getPrice()).remove(order);
+            order.cancel();
+            return true;
+        }
         return false;
     }
 
