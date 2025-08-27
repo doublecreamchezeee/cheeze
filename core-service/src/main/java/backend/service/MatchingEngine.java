@@ -1,14 +1,14 @@
 package backend.service;
 
+import backend.dto.result.MatchingResult;
 import backend.model.Order;
 import backend.model.OrderState;
-import backend.model.Trade;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -21,95 +21,81 @@ import java.util.concurrent.ConcurrentHashMap;
  * - Liquidity Management: Maintain order book depth and spread
  * - Trade Execution: Execute matched trades and update balances
  * - Market Data Generation: Produce real-time market data feeds
+ *
+ * Note: This class focuses purely on matching logic. Persistence is handled by the service layer.
  */
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class MatchingEngine {
     
     // Map of symbol -> OrderBook
-    private final Map<String, OrderBook> orderBooks;
-
-    public MatchingEngine() {
-        this.orderBooks = new ConcurrentHashMap<>();
-    }
+    private final Map<String, OrderBook> orderBooks = new ConcurrentHashMap<>();
 
     /**
      * Process a new order through the matching engine
-     * TODO: Implement complete order processing pipeline
-     * 
+     *
      * Process flow:
      * 1. Validate order
      * 2. Get or create order book for symbol
      * 3. Process order through order book (matching + insertion)
-     * 4. Generate market data updates
-     * 5. Persist trades and order updates
-     * 
+     * 4. Return matching result for persistence by calling service
+     *
      * @param order The order to process
-     * @return List of trades generated from this order
+     * @return MatchingResult containing trades and all modified orders
      */
-    public List<Trade> processOrder(Order order) {
+    public MatchingResult processOrder(Order order) {
         // 1. Validate order
         if (!validateOrder(order)) {
             order.setState(OrderState.REJECTED);
-            return List.of();
+            return new MatchingResult(List.of(), Set.of(order));
         }
         
         // 2. Get order book for symbol
         OrderBook orderBook = getOrCreateOrderBook(order.getSymbol());
         
         // 3. Process order (match + add to book) - in-memory operations only
-        List<Trade> trades = orderBook.addOrder(order);
-        
-        // 4. TODO: Generate market data updates
-        // 5. TODO: Persist trades and order state
-        // 6. TODO: Update balances (future)
-        
-        return trades;
+        // Return result for persistence by calling service
+        // Note: Persistence is now handled by the calling service layer
+        return orderBook.addOrder(order);
     }
     
     /**
      * Cancel an existing order
-     * TODO: Implement order cancellation
-     * 
+     *
      * @param symbol Trading symbol
      * @param orderId Order ID to cancel
-     * @return true if cancellation successful
+     * @return MatchingResult with the cancelled order
      */
-    public boolean cancelOrder(String symbol, UUID orderId) {
-        // TODO: 
-        // 1. Find order book for symbol
-        // 2. Cancel order in order book
-        // 3. Generate market data update
-        // 4. Persist cancellation
-        
+    public MatchingResult cancelOrder(String symbol, UUID orderId) {
         OrderBook orderBook = orderBooks.get(symbol);
         if (orderBook == null) {
-            return false;
+            return new MatchingResult(List.of(), Set.of());
         }
         
         // In-memory cancellation only
+        // Note: Persistence is now handled by the calling service layer
         return orderBook.cancelOrder(orderId);
     }
     
     /**
      * Modify an existing order
      * TODO: Implement order modification
-     * 
+     *
      * @param symbol Trading symbol
      * @param orderId Order ID to modify
      * @param newPrice New price (null to keep current)
      * @param newQuantity New quantity (null to keep current)
      * @return true if modification successful
      */
-    public boolean modifyOrder(String symbol, UUID orderId, 
+    public boolean modifyOrder(String symbol, UUID orderId,
                               java.math.BigDecimal newPrice, java.math.BigDecimal newQuantity) {
         // TODO: Implement modification logic
-        
+
         OrderBook orderBook = orderBooks.get(symbol);
         if (orderBook == null) {
             return false;
         }
-        
+
         // In-memory modification only
         return orderBook.modifyOrder(orderId, newPrice, newQuantity);
     }

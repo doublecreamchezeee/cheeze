@@ -5,6 +5,7 @@ import backend.dto.request.OrderRequest;
 import backend.dto.response.CancelResponse;
 import backend.dto.response.ModifyResponse;
 import backend.dto.response.OrderResponse;
+import backend.dto.result.MatchingResult;
 import backend.mapper.OrderMapper;
 import backend.model.Order;
 import backend.model.Trade;
@@ -53,10 +54,10 @@ public class MatchingEngineController {
             Order order = orderMapper.toOrder(orderRequest);
             
             // Service handles pure business logic
-            List<Trade> trades = orderService.processOrder(order);
+            MatchingResult matchingResult = orderService.processOrder(order);
             
             // Convert result to response DTO using MapStruct
-            OrderResponse response = orderMapper.toOrderResponse(order, trades);
+            OrderResponse response = orderMapper.toOrderResponse(order, matchingResult.getTrades());
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {

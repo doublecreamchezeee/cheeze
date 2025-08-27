@@ -1,6 +1,7 @@
 package backend.service;
 
 import backend.dto.request.ModifyRequest;
+import backend.dto.result.MatchingResult;
 import backend.model.Order;
 import backend.model.Trade;
 import backend.repository.OrderRepository;
@@ -19,6 +20,7 @@ import java.util.UUID;
  * - Order state management
  * - Order persistence
  * - Coordination with TradeService for trade handling
+ * - Persistence of all modified orders from matching operations
  */
 @Service
 @Transactional
@@ -31,45 +33,46 @@ public class OrderService {
 
     /**
      * Process an order through the matching engine
-     * Best practice: Delegate trade persistence to TradeService
-     * 
+     * Handles persistence of both incoming and matched orders
+     *
      * @param order Order entity to process
-     * @return List of trades executed
+     * @return MatchingResult containing trades and modified orders
      */
-    public List<Trade> processOrder(Order order) {
+    public MatchingResult processOrder(Order order) {
         // 1. Process order through matching engine (in-memory operations)
-        List<Trade> trades = matchingEngine.processOrder(order);
-        
-        // 2. Save order to database after successful processing
-        orderRepository.save(order);
-        
+        MatchingResult result = matchingEngine.processOrder(order);
+
+        // 2. Save all modified orders (both incoming and matched orders)
+        if (!result.getModifiedOrders().isEmpty()) {
+            orderRepository.saveAll(result.getModifiedOrders());
+        }
+
         // 3. Delegate trade persistence to TradeService
-        tradeService.saveTrades(trades);
-        
-        return trades;
+        if (!result.getTrades().isEmpty()) {
+            tradeService.saveTrades(result.getTrades());
+        }
+
+        return result;
     }
     
     /**
      * Cancel an existing order
-     * 
+     * Handles persistence of the cancelled order
+     *
      * @param symbol Trading symbol
      * @param orderId Order ID to cancel
-     * @return true if cancellation was successful
+     * @return MatchingResult with the cancelled order
      */
     public boolean cancelOrder(String symbol, UUID orderId) {
         // 1. Cancel order in matching engine (in-memory operation)
-        boolean cancelled = matchingEngine.cancelOrder(symbol, orderId);
-        
-        // 2. If cancellation successful, update order state in database
-        if (cancelled) {
-            // Find the order and update its state to CANCELLED
-            orderRepository.findById(orderId).ifPresent(order -> {
-                order.setState(backend.model.OrderState.CANCELLED);
-                orderRepository.save(order);
-            });
+        MatchingResult result = matchingEngine.cancelOrder(symbol, orderId);
+
+        // 2. Save the cancelled order if cancellation was successful
+        if (!result.getModifiedOrders().isEmpty()) {
+            orderRepository.saveAll(result.getModifiedOrders());
         }
-        
-        return cancelled;
+
+        return result.getTrades().isEmpty();
     }
     
     /**

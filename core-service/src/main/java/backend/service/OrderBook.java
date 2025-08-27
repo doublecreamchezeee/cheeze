@@ -1,5 +1,6 @@
 package backend.service;
 
+import backend.dto.result.MatchingResult;
 import backend.model.Order;
 import backend.model.OrderSide;
 import backend.model.OrderType;
@@ -69,17 +70,21 @@ public class OrderBook {
      * 4. Maintain price-time priority
      *
      * @param order The order to add
-     * @return List of trades generated from matching
+     * @return MatchingResult containing trades and all modified orders
      */
-    public List<Trade> addOrder(Order order) {
+    public MatchingResult addOrder(Order order) {
         // Validate order before processing
         if (!isValidOrder(order)) {
             order.cancel();
-            return new ArrayList<>();
+            return new MatchingResult(new ArrayList<>(), Set.of(order));
         }
 
+        // Track all modified orders (including the incoming one)
+        Set<Order> modifiedOrders = new HashSet<>();
+        modifiedOrders.add(order); // Incoming order is always considered modified
+
         // 1. Try to match against opposite side first
-        List<Trade> trades = matchOrder(order);
+        List<Trade> trades = matchOrder(order, modifiedOrders);
 
         // 2. Handle remaining quantity based on order type
         if (!order.isFilled()) {
@@ -93,7 +98,7 @@ public class OrderBook {
             }
         }
 
-        return trades;
+        return new MatchingResult(trades, modifiedOrders);
     }
 
     /**
@@ -101,9 +106,10 @@ public class OrderBook {
      * Supports both MARKET and LIMIT order matching with price-time priority
      *
      * @param order The order to match
+     * @param modifiedOrders Set to track all orders that get modified during matching
      * @return List of trades generated
      */
-    private List<Trade> matchOrder(Order order) {
+    private List<Trade> matchOrder(Order order, Set<Order> modifiedOrders) {
         List<Trade> trades = new ArrayList<>();
 
         // Get the opposite order book side for matching
@@ -123,7 +129,7 @@ public class OrderBook {
             }
 
             // Execute trades at this price level
-            Trade trade = executeTradeAtPrice(order, ordersAtPrice, bestPrice);
+            Trade trade = executeTradeAtPrice(order, ordersAtPrice, bestPrice, modifiedOrders);
             if (trade != null) {
                 trades.add(trade);
             }
@@ -140,7 +146,8 @@ public class OrderBook {
     /**
      * Execute a trade between incoming order and orders at specific price level
      */
-    private Trade executeTradeAtPrice(Order incomingOrder, Deque<Order> ordersAtPrice, BigDecimal price) {
+    private Trade executeTradeAtPrice(Order incomingOrder, Deque<Order> ordersAtPrice,
+                                     BigDecimal price, Set<Order> modifiedOrders) {
         Order matchingOrder = ordersAtPrice.pollFirst();
         if (matchingOrder == null || !matchingOrder.isActive()) {
             return null;
@@ -154,9 +161,15 @@ public class OrderBook {
         incomingOrder.execute(executionQuantity);
         matchingOrder.execute(executionQuantity);
 
+        // Track the modified matching order
+        modifiedOrders.add(matchingOrder);
+
         // Put partially filled matching order back to front of queue
         if (!matchingOrder.isFilled()) {
             ordersAtPrice.offerFirst(matchingOrder);
+        } else {
+            // Remove filled order from index
+            orderIndex.remove(matchingOrder.getId());
         }
 
         // Create and return trade
@@ -188,24 +201,29 @@ public class OrderBook {
 
     /**
      * Cancel an order from the order book
-     * TODO: Implement order cancellation
      *
      * @param orderId The ID of the order to cancel
-     * @return true if order was found and cancelled, false otherwise
+     * @return MatchingResult with the cancelled order
      */
-    public boolean cancelOrder(UUID orderId) {
-        // TODO: 
-        // 1. Find order in orderIndex
-        // 2. Remove from appropriate side (bids/asks)
-        // 3. Update order state to CANCELLED
-        // 4. Clean up empty price levels
+    public MatchingResult cancelOrder(UUID orderId) {
         Order order = orderIndex.remove(orderId);
         if (order != null) {
-            getSideOrderBook(order.getSide()).get(order.getPrice()).remove(order);
+            // Remove from order book
+            NavigableMap<BigDecimal, Deque<Order>> sideBook = getSideOrderBook(order.getSide());
+            Deque<Order> ordersAtPrice = sideBook.get(order.getPrice());
+            if (ordersAtPrice != null) {
+                ordersAtPrice.remove(order);
+                // Clean up empty price level
+                if (ordersAtPrice.isEmpty()) {
+                    sideBook.remove(order.getPrice());
+                }
+            }
+
+            // Cancel the order
             order.cancel();
-            return true;
+            return new MatchingResult(new ArrayList<>(), Set.of(order));
         }
-        return false;
+        return new MatchingResult(new ArrayList<>(), new HashSet<>());
     }
 
     /**
