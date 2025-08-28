@@ -61,18 +61,18 @@ public class OrderService {
      *
      * @param symbol Trading symbol
      * @param orderId Order ID to cancel
-     * @return MatchingResult with the cancelled order
+     * @return CancelResult with cancellation details
      */
-    public boolean cancelOrder(String symbol, UUID orderId) {
+    public backend.dto.result.CancelResult cancelOrder(String symbol, UUID orderId) {
         // 1. Cancel order in matching engine (in-memory operation)
-        MatchingResult result = matchingEngine.cancelOrder(symbol, orderId);
+        backend.dto.result.CancelResult result = matchingEngine.cancelOrder(symbol, orderId);
 
         // 2. Save the cancelled order if cancellation was successful
-        if (!result.getModifiedOrders().isEmpty()) {
-            orderRepository.saveAll(result.getModifiedOrders());
+        if (result.isSuccess() && result.getCancelledOrder() != null) {
+            orderRepository.save(result.getCancelledOrder());
         }
 
-        return result.getTrades().isEmpty();
+        return result;
     }
     
     /**
@@ -81,32 +81,36 @@ public class OrderService {
      * @param symbol Trading symbol
      * @param orderId Order ID to modify
      * @param modifyRequest New order parameters
-     * @return true if modification was successful
+     * @return ModifyResult with modification details and any trades generated
      */
-    public boolean modifyOrder(String symbol, UUID orderId, ModifyRequest modifyRequest) {
+    public backend.dto.result.ModifyResult modifyOrder(String symbol, UUID orderId, ModifyRequest modifyRequest) {
         // 1. Modify order in matching engine (in-memory operation)
-        boolean modified = matchingEngine.modifyOrder(
+        backend.dto.result.ModifyResult result = matchingEngine.modifyOrder(
             symbol, 
             orderId, 
             modifyRequest.getNewPrice(), 
             modifyRequest.getNewQuantity()
         );
         
-        // 2. If modification successful, update order in database
-        if (modified) {
-            orderRepository.findById(orderId).ifPresent(order -> {
-                if (modifyRequest.getNewPrice() != null) {
-                    order.setPrice(modifyRequest.getNewPrice());
-                }
-                if (modifyRequest.getNewQuantity() != null) {
-                    order.setQuantity(modifyRequest.getNewQuantity());
-                    order.setRemainingQuantity(modifyRequest.getNewQuantity());
-                }
-                orderRepository.save(order);
-            });
+        // 2. Handle database persistence based on result
+        if (result.isSuccess()) {
+            // Save any trades that were generated
+            if (!result.getTrades().isEmpty()) {
+                tradeService.saveTrades(result.getTrades());
+            }
+            
+            // Save the cancelled original order
+            if (result.getOriginalOrder() != null) {
+                orderRepository.save(result.getOriginalOrder());
+            }
+            
+            // Save the new order
+            if (result.getNewOrder() != null) {
+                orderRepository.save(result.getNewOrder());
+            }
         }
         
-        return modified;
+        return result;
     }
 
     /**

@@ -61,46 +61,45 @@ public class MatchingEngine {
     
     /**
      * Cancel an existing order
-     *
+     * 
      * @param symbol Trading symbol
      * @param orderId Order ID to cancel
-     * @return MatchingResult with the cancelled order
+     * @return CancelResult with cancellation details
      */
-    public MatchingResult cancelOrder(String symbol, UUID orderId) {
+    public backend.dto.result.CancelResult cancelOrder(String symbol, UUID orderId) {
         OrderBook orderBook = orderBooks.get(symbol);
         if (orderBook == null) {
-            return new MatchingResult(List.of(), Set.of());
+            return backend.dto.result.CancelResult.failure("Order book not found for symbol: " + symbol);
         }
         
         // In-memory cancellation only
         // Note: Persistence is now handled by the calling service layer
         return orderBook.cancelOrder(orderId);
-    }
-    
-    /**
+    }    /**
      * Modify an existing order
-     * TODO: Implement order modification
-     *
+     * 
      * @param symbol Trading symbol
      * @param orderId Order ID to modify
      * @param newPrice New price (null to keep current)
      * @param newQuantity New quantity (null to keep current)
-     * @return true if modification successful
+     * @return ModifyResult with modification details and any trades generated
      */
-    public boolean modifyOrder(String symbol, UUID orderId,
+    public backend.dto.result.ModifyResult modifyOrder(String symbol, UUID orderId,
                               java.math.BigDecimal newPrice, java.math.BigDecimal newQuantity) {
-        // TODO: Implement modification logic
-
+        
         OrderBook orderBook = orderBooks.get(symbol);
         if (orderBook == null) {
-            return false;
+            return backend.dto.result.ModifyResult.failure("Order book not found for symbol: " + symbol);
         }
 
-        // In-memory modification only
-        return orderBook.modifyOrder(orderId, newPrice, newQuantity);
-    }
-    
-    /**
+        // Process modification which may generate trades
+        backend.dto.result.ModifyResult result = orderBook.modifyOrder(orderId, newPrice, newQuantity);
+        
+        // TODO: Persist trades and order state changes
+        // TODO: Generate market data updates
+        
+        return result;
+    }    /**
      * Get current order book snapshot for a symbol
      * 
      * @param symbol Trading symbol

@@ -62,7 +62,7 @@ public class OrderBook {
 
     /**
      * Add a new order to the order book
-     *
+     * 
      * Process:
      * 1. Validate order (LIMIT orders must have price)
      * 2. Try to match with existing orders first
@@ -73,18 +73,26 @@ public class OrderBook {
      * @return MatchingResult containing trades and all modified orders
      */
     public MatchingResult addOrder(Order order) {
+        backend.dto.result.AddResult result = addOrderDetailed(order);
+        return result.toMatchingResult();
+    }    /**
+     * Add a new order to the order book with detailed result information
+     * 
+     * @param order The order to add
+     * @return AddResult containing detailed information about the operation
+     */
+    public backend.dto.result.AddResult addOrderDetailed(Order order) {
         // Validate order before processing
         if (!isValidOrder(order)) {
             order.cancel();
-            return new MatchingResult(new ArrayList<>(), Set.of(order));
+            return backend.dto.result.AddResult.failure(order, "Order validation failed");
         }
 
-        // Track all modified orders (including the incoming one)
-        Set<Order> modifiedOrders = new HashSet<>();
-        modifiedOrders.add(order); // Incoming order is always considered modified
+        // Track all matched orders (excluding the incoming one)
+        Set<Order> matchedOrders = new HashSet<>();
 
         // 1. Try to match against opposite side first
-        List<Trade> trades = matchOrder(order, modifiedOrders);
+        List<Trade> trades = matchOrder(order, matchedOrders);
 
         // 2. Handle remaining quantity based on order type
         if (!order.isFilled()) {
@@ -92,13 +100,16 @@ public class OrderBook {
                 // MARKET orders: Cancel any remaining unfilled quantity
                 // Market orders should never be added to the order book
                 order.cancel();
+                if (trades.isEmpty()) {
+                    return backend.dto.result.AddResult.failure(order, "Market order could not be filled");
+                }
             } else {
                 // LIMIT orders: Add remaining quantity to order book
                 addToOrderBook(order);
             }
         }
 
-        return new MatchingResult(trades, modifiedOrders);
+        return backend.dto.result.AddResult.success(order, trades, matchedOrders);
     }
 
     /**
@@ -203,43 +214,98 @@ public class OrderBook {
      * Cancel an order from the order book
      *
      * @param orderId The ID of the order to cancel
-     * @return MatchingResult with the cancelled order
+     * @return CancelResult with cancellation details
      */
-    public MatchingResult cancelOrder(UUID orderId) {
+    public backend.dto.result.CancelResult cancelOrder(UUID orderId) {
         Order order = orderIndex.remove(orderId);
-        if (order != null) {
-            // Remove from order book
-            NavigableMap<BigDecimal, Deque<Order>> sideBook = getSideOrderBook(order.getSide());
-            Deque<Order> ordersAtPrice = sideBook.get(order.getPrice());
-            if (ordersAtPrice != null) {
-                ordersAtPrice.remove(order);
-                // Clean up empty price level
-                if (ordersAtPrice.isEmpty()) {
-                    sideBook.remove(order.getPrice());
-                }
-            }
-
-            // Cancel the order
-            order.cancel();
-            return new MatchingResult(new ArrayList<>(), Set.of(order));
+        if (order == null) {
+            return backend.dto.result.CancelResult.failure("Order not found with ID: " + orderId);
         }
-        return new MatchingResult(new ArrayList<>(), new HashSet<>());
+        
+        // Remove from order book
+        NavigableMap<BigDecimal, Deque<Order>> sideBook = getSideOrderBook(order.getSide());
+        Deque<Order> ordersAtPrice = sideBook.get(order.getPrice());
+        if (ordersAtPrice != null) {
+            boolean removed = ordersAtPrice.remove(order);
+            if (!removed) {
+                // Order was in index but not in order book - data inconsistency
+                return backend.dto.result.CancelResult.failure("Order found in index but not in order book");
+            }
+            
+            // Clean up empty price level
+            if (ordersAtPrice.isEmpty()) {
+                sideBook.remove(order.getPrice());
+            }
+        } else {
+            // Order was in index but price level doesn't exist - data inconsistency
+            return backend.dto.result.CancelResult.failure("Order price level not found in order book");
+        }
+
+        // Cancel the order
+        order.cancel();
+        return backend.dto.result.CancelResult.success(order);
     }
 
     /**
      * Modify an existing order (price or quantity change)
-     * TODO: Implement order modification
+     * As per README - remove current order, add new order with updated values
+     * This maintains time priority correctly (new timestamp)
      *
      * @param orderId The ID of the order to modify
      * @param newPrice New price (null to keep current)
      * @param newQuantity New quantity (null to keep current)
-     * @return true if modification successful
+     * @return ModifyResult with modification details and any trades generated
      */
-    public boolean modifyOrder(UUID orderId, BigDecimal newPrice, BigDecimal newQuantity) {
-        // TODO: As per README - remove current order, add new order with updated values
-        // This maintains time priority correctly (new timestamp)
-
-        return false;
+    public backend.dto.result.ModifyResult modifyOrder(UUID orderId, BigDecimal newPrice, BigDecimal newQuantity) {
+        // Validation: At least one parameter must be provided
+        if (newPrice == null && newQuantity == null) {
+            return backend.dto.result.ModifyResult.failure("No modification parameters provided");
+        }
+        
+        // 1. Cancel the existing order
+        backend.dto.result.CancelResult cancelResult = cancelOrder(orderId);
+        
+        // Check if order existed and was successfully cancelled
+        if (!cancelResult.isSuccess()) {
+            return backend.dto.result.ModifyResult.failure(cancelResult.getReason());
+        }
+        
+        Order oldOrder = cancelResult.getCancelledOrder();
+        
+        // 2. Create a new order with updated values
+        Order newOrder = new Order();
+        newOrder.setSymbol(oldOrder.getSymbol());
+        newOrder.setSide(oldOrder.getSide());
+        newOrder.setType(oldOrder.getType());
+        newOrder.setOwnerId(oldOrder.getOwnerId());
+        
+        // Apply new values or keep original ones
+        newOrder.setPrice(newPrice != null ? newPrice : oldOrder.getPrice());
+        BigDecimal quantity = newQuantity != null ? newQuantity : oldOrder.getQuantity();
+        newOrder.setQuantity(quantity);
+        newOrder.setRemainingQuantity(quantity); // Reset remaining quantity
+        
+        // Validate the new order parameters
+        if (!isValidOrderForModification(newOrder, oldOrder)) {
+            // If invalid, restore the old order back to the book
+            addToOrderBook(oldOrder);
+            oldOrder.setState(backend.model.OrderState.NEW); // Reset state
+            return backend.dto.result.ModifyResult.failure(oldOrder, "Invalid modification parameters");
+        }
+        
+        // 3. Add the new order (this may trigger matching)
+        backend.dto.result.AddResult addResult = addOrderDetailed(newOrder);
+        
+        // Check if the new order was successfully processed
+        if (!addResult.isSuccess()) {
+            // If adding failed, restore the old order back to the book
+            addToOrderBook(oldOrder);
+            oldOrder.setState(backend.model.OrderState.NEW); // Reset state
+            return backend.dto.result.ModifyResult.failure(oldOrder, "Failed to add modified order: " + addResult.getReason());
+        }
+        
+        // 4. Return successful modification result
+        return backend.dto.result.ModifyResult.success(oldOrder, addResult.getOrder(), addResult.getTrades());
     }
 
     /**
@@ -341,5 +407,38 @@ public class OrderBook {
 
         // return isValidPrice && isValidQuantity;
         return true; // Placeholder for actual validation logic
+    }
+    
+    /**
+     * Validate order modification parameters
+     * 
+     * @param newOrder The new order to validate
+     * @param originalOrder The original order being modified
+     * @return true if modification is valid
+     */
+    private boolean isValidOrderForModification(Order newOrder, Order originalOrder) {
+        // Basic validations
+        if (newOrder.getQuantity() == null || newOrder.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+        
+        // LIMIT orders must have a price
+        if (newOrder.getType() == OrderType.LIMIT && newOrder.getPrice() == null) {
+            return false;
+        }
+        
+        // Price must be positive (if present)
+        if (newOrder.getPrice() != null && newOrder.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+        
+        // Cannot change order type, side, or symbol during modification
+        if (!newOrder.getType().equals(originalOrder.getType()) ||
+            !newOrder.getSide().equals(originalOrder.getSide()) ||
+            !newOrder.getSymbol().equals(originalOrder.getSymbol())) {
+            return false;
+        }
+        
+        return true;
     }
 }

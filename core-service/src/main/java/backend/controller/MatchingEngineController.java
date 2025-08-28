@@ -78,9 +78,9 @@ public class MatchingEngineController {
             @PathVariable String symbol,
             @PathVariable UUID orderId) {
         
-        boolean success = orderService.cancelOrder(symbol, orderId);
+        backend.dto.result.CancelResult result = orderService.cancelOrder(symbol, orderId);
         
-        return ResponseEntity.ok(new CancelResponse(orderId, success));
+        return ResponseEntity.ok(new CancelResponse(orderId, result.isSuccess(), result.getReason()));
     }
     
     /**
@@ -89,7 +89,7 @@ public class MatchingEngineController {
      * @param symbol Trading symbol
      * @param orderId Order ID to modify
      * @param modifyRequest Modification details
-     * @return Modification result
+     * @return Modification result with any generated trades
      */
     @PatchMapping("/orders/{symbol}/{orderId}")
     public ResponseEntity<ModifyResponse> modifyOrder(
@@ -98,8 +98,16 @@ public class MatchingEngineController {
             @Valid @RequestBody ModifyRequest modifyRequest) {
         
         try {
-            boolean success = orderService.modifyOrder(symbol, orderId, modifyRequest);
-            return ResponseEntity.ok(new ModifyResponse(orderId, success));
+            backend.dto.result.ModifyResult result = orderService.modifyOrder(symbol, orderId, modifyRequest);
+            
+            // Create response with detailed information
+            ModifyResponse response = new ModifyResponse(
+                orderId, 
+                result.isSuccess(), 
+                result.getTrades(),
+                result.getReason()
+            );
+            return ResponseEntity.ok(response);
             
         } catch (Exception e) {
             // Return 500 for unexpected errors

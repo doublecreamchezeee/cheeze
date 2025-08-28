@@ -13,5 +13,12 @@ import java.util.UUID;
 public class CancelResponse {
     private final UUID orderId;
     private final boolean success;
+    private final String reason; // Optional reason for failure
 
+    // Backward compatibility constructor
+    public CancelResponse(UUID orderId, boolean success) {
+        this.orderId = orderId;
+        this.success = success;
+        this.reason = null;
+    }
 }
